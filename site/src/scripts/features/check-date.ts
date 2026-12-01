@@ -1,6 +1,6 @@
-/** "Check your date" form: a quick season hint, then a WhatsApp message to confirm. */
+/** "Check your date" form: a quick season hint, then a WhatsApp message to confirm. The studio gets a copy as a lead. */
 import { $ } from '../dom';
-import { waUrl } from '../../lib/whatsapp';
+import { sendLead, waUrl } from '../../lib/whatsapp';
 
 const BUSY_SEASON = /mangsir|magh|falgun|baisakh|nov|dec|jan|feb|apr/i;
 
@@ -11,6 +11,7 @@ checkForm?.addEventListener('submit', (e) => {
   const date = field('date');
   const city = field('city');
   const res = $('#mRes')!;
+  if (!(checkForm.elements.namedItem('website') as HTMLInputElement | null)?.value) sendLead('check', new FormData(checkForm));
   const msg = `Namaste Vibeshots, is ${date} in ${city} available for our wedding?`;
   res.innerHTML = (BUSY_SEASON.test(date)
     ? '<b>Popular saait season.</b> Dates go fast, so message us now to hold yours. '

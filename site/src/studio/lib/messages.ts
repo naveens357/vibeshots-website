@@ -3,6 +3,7 @@
 import { waUrl } from '../../lib/whatsapp';
 import { fullLabel, timeLabel } from './bs';
 import { crewByPerson, type CrewMember } from './crew';
+import { npr } from './money';
 import { ROLE_LABEL, type Role, type StudioEvent } from './types';
 
 /** Nepali mobile "98XXXXXXXX" -> "97798XXXXXXXX"; other numbers keep their digits. */
@@ -45,6 +46,42 @@ export function crewBrief(e: StudioEvent, ctx: BriefContext, person: { name: str
     '',
     'Please reply to confirm. Thank you!',
   ].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** Friendly payment reminder to the client, with what is paid and what is due. */
+export function paymentReminder(b: { title: string; package?: string | null; client: { name: string } }, money: { price: number; paid: number; due: number }, howToPay: string) {
+  return [
+    `Namaste ${b.client.name} 🙏`,
+    `A gentle reminder from Vibeshots Nepal about ${b.title}${b.package ? ` (${b.package} package)` : ''}:`,
+    `Total: ${npr(money.price)}\nPaid so far: ${npr(money.paid)}\nDue now: ${npr(money.due)}`,
+    `${howToPay} Please share a screenshot once paid.`,
+    'Thank you!\n— Team Vibeshots',
+  ].join('\n\n');
+}
+
+/** "Your photos are ready" to the client, with the delivery link when there is one. */
+export function deliveryReady(d: { title: string; link: string | null }, b: { title: string; client_name: string }) {
+  return [
+    `Namaste ${b.client_name} 🙏`,
+    `Good news from Vibeshots Nepal! Ready for you: ${d.title} · ${b.title}`,
+    d.link ? `View and download here:\n${d.link}` : '',
+    'We hope you love them! If you have a minute, a Google review means the world to our small team.',
+    'Thank you!\n— Team Vibeshots',
+  ].filter(Boolean).join('\n\n');
+}
+
+/** First reply to a new lead: thanks, the dates they asked about, and an offer to talk. */
+export function leadReply(l: { name: string | null; events: { name: string; text: string | null }[] }, free: boolean | null) {
+  const dates = l.events.filter((e) => e.text).map((e) => `• ${e.name}: ${e.text}`).join('\n');
+  return [
+    `Namaste${l.name ? ` ${l.name.split(/\s|&/)[0]}` : ''} 🙏`,
+    'Thank you for reaching out to Vibeshots Nepal!',
+    dates ? `You asked about:\n${dates}` : '',
+    free === true ? 'Good news: we are free on your date. Shall we hold it for you?'
+      : free === false ? 'We already have a shoot on that date, but let us check how we can still cover you.' : '',
+    'Could we have a quick call to understand your plans? We can then share the right package and price.',
+    '— Team Vibeshots',
+  ].filter(Boolean).join('\n\n');
 }
 
 /** Booking confirmation to the client, listing every event. */

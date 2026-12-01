@@ -3,12 +3,13 @@
 // paths to their handlers. To add a route, add it here and to
 // "run_worker_first" in wrangler.jsonc.
 import { startAuth, finishAuth } from './cms-auth.js';
-import { handleStudio } from './studio/api.ts';
+import { handleStudio, handlePublicLead } from './studio/api.ts';
 
 /** Exact paths -> handler(request, url, env). Trailing slashes are ignored. */
 const routes = {
   '/auth': (request, url, env) => startAuth(url, env),
   '/callback': (request, url, env) => finishAuth(request, url, env),
+  '/api/lead': (request, url, env) => handlePublicLead(request, url, env),
 };
 
 /** Path prefixes -> handler: everything under them goes to the handler. */

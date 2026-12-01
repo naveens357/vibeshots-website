@@ -9,9 +9,10 @@ export class ApiError extends Error {
   }
 }
 
+/** `path` is relative to the API ("/bookings"), or a full studio path ("/studio/content.json"). */
 export async function api<T>(path: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET', body?: unknown): Promise<T> {
   const write = method !== 'GET';
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(path.startsWith('/studio/') ? path : `${BASE}${path}`, {
     method,
     credentials: 'same-origin',
     headers: write ? { 'Content-Type': 'application/json', 'X-Studio': '1' } : {},

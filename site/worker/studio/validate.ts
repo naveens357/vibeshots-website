@@ -55,11 +55,21 @@ export function time(body: Body, field: string): string | null {
   return s;
 }
 
+export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+
 export function email(body: Body, field: string): string | null {
   const s = str(body, field, { max: 200 });
   if (s === null) return null;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) fail(field, 'must be an email address');
+  if (!isEmail(s)) fail(field, 'must be an email address');
   return s.toLowerCase();
+}
+
+/** An http(s) link, e.g. a Google Drive folder. */
+export function url(body: Body, field: string): string | null {
+  const s = str(body, field, { max: 500 });
+  if (s === null) return null;
+  if (!/^https?:\/\/\S+$/i.test(s)) fail(field, 'must be a link starting with https://');
+  return s;
 }
 
 /** A list of allowed words, e.g. roles. */

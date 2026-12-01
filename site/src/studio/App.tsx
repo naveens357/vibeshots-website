@@ -8,6 +8,12 @@ import { Calendar } from './views/Calendar';
 import { Bookings, NewBooking } from './views/Bookings';
 import { BookingDetail } from './views/BookingDetail';
 import { People } from './views/People';
+import { Money } from './views/Money';
+import { Pay } from './views/Pay';
+import { Deliverables } from './views/Deliverables';
+import { LeadDetail, Leads, NewLead } from './views/Leads';
+import { Insights } from './views/Insights';
+import { Upload } from './views/Upload';
 
 function useHash() {
   const [hash, setHash] = useState(location.hash || '#/');
@@ -24,9 +30,17 @@ interface Page { path: RegExp; nav?: { label: string; href: string }; owner?: bo
 const pages: Page[] = [
   { path: /^\/$/, nav: { label: 'Dashboard', href: '#/' }, render: (me) => <Dashboard me={me} /> },
   { path: /^\/calendar$/, nav: { label: 'Calendar', href: '#/calendar' }, render: (me) => <Calendar me={me} /> },
+  { path: /^\/leads$/, nav: { label: 'Leads', href: '#/leads' }, owner: true, render: () => <Leads /> },
+  { path: /^\/leads\/new$/, owner: true, render: () => <NewLead /> },
+  { path: /^\/leads\/(\d+)$/, owner: true, render: (_, m) => <LeadDetail id={Number(m[1])} /> },
   { path: /^\/bookings$/, nav: { label: 'Bookings', href: '#/bookings' }, owner: true, render: () => <Bookings /> },
   { path: /^\/bookings\/new$/, owner: true, render: () => <NewBooking /> },
-  { path: /^\/bookings\/(\d+)$/, owner: true, render: (_, m) => <BookingDetail id={Number(m[1])} /> },
+  { path: /^\/bookings\/(\d+)$/, owner: true, render: (me, m) => <BookingDetail id={Number(m[1])} me={me} /> },
+  { path: /^\/deliverables$/, nav: { label: 'Deliverables', href: '#/deliverables' }, render: (me) => <Deliverables me={me} /> },
+  { path: /^\/money$/, nav: { label: 'Money', href: '#/money' }, owner: true, render: () => <Money /> },
+  { path: /^\/pay$/, nav: { label: 'Pay', href: '#/pay' }, render: (me) => <Pay me={me} /> },
+  { path: /^\/insights$/, nav: { label: 'Insights', href: '#/insights' }, owner: true, render: () => <Insights /> },
+  { path: /^\/upload$/, nav: { label: 'Upload photos', href: '#/upload' }, render: () => <Upload /> },
   { path: /^\/people$/, nav: { label: 'People', href: '#/people' }, owner: true, render: (me) => <People myId={me.personId} /> },
 ];
 

@@ -16,6 +16,8 @@ export const adDate = (iso: string) => {
 };
 export const adIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const todayIso = () => adIso(new Date());
+/** Database timestamp (UTC "YYYY-MM-DD HH:MM:SS") -> the date it was in Nepal. */
+export const nepalDay = (utc: string) => new Date(`${utc.replace(' ', 'T')}Z`).toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' });
 export const addDays = (iso: string, n: number) => {
   const d = adDate(iso);
   d.setDate(d.getDate() + n);

@@ -77,20 +77,36 @@ Open `/admin/` on the live site, sign in with GitHub, edit, and click **Publish*
 ## Studio dashboard (private)
 
 `/studio` is the team's private dashboard: bookings and their events, crew
-assignments, a Bikram Sambat calendar and one-click WhatsApp briefs. Code:
-`src/studio/` (Preact pages) and `worker/studio/` (API, login check, database).
+assignments, a Bikram Sambat calendar and one-click WhatsApp briefs, money,
+deliverables, leads, insights and a photo uploader. Code: `src/studio/`
+(Preact pages) and `worker/studio/` (API, login check, database).
+
+- **Deliverables:** each booking lists what it owes the client (photos, films,
+  albums, commercial edits) with a due date, an editor and a status. Editors
+  move their own items along; owners send "ready" messages to the client.
+- **Leads:** the wedding, commercial and "check your date" forms send a copy to
+  `POST /api/lead` (`src/lib/whatsapp.ts` → `worker/studio/api.ts`), so every
+  inquiry lands on the Leads page. Each lead shows if its date is free and turns
+  into a booking with one click.
+- **Insights:** lead conversion by source, inquiries per month, crew workload
+  and money per BS month.
+- **Upload photos:** the browser converts photos to WebP (2000px plus a 900px
+  `-sm` copy) and the Worker commits them to `main`, which rebuilds the site.
+  It needs the `GITHUB_UPLOAD_TOKEN` secret: a GitHub fine-grained token for
+  this repository only, with "Contents: Read and write".
 
 - **Login:** "Sign in with Google" (`worker/studio/google.ts`). The Worker then
   keeps a signed session cookie (`session.ts`) and checks on every request that
   the email belongs to an active owner or staff member on the People page.
 - **Who sees what:** owners see everything; staff see only the events they are
-  crew on, with partners' names and phones, and no money.
+  crew on, with partners' names and phones, the deliverables assigned to them,
+  their own pay, and the photo uploader. No leads, bookings or studio money.
 - **Data:** Cloudflare D1 database `vibeshots-studio` (binding `DB` in
   `wrangler.jsonc`). Tables are created and upgraded automatically on the first
   request after a deploy (`worker/studio/migrations.ts`). Nothing is in GitHub.
 - **Worker settings** (Cloudflare → Worker → Settings → Variables and Secrets):
   variables `GOOGLE_CLIENT_ID`, `OWNER_EMAILS`; secrets `GOOGLE_CLIENT_SECRET`,
-  `SESSION_SECRET` (a random string of 32+ characters).
+  `SESSION_SECRET` (a random string of 32+ characters), `GITHUB_UPLOAD_TOKEN`.
 
 Run it locally with a throwaway database:
 

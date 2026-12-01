@@ -8,8 +8,13 @@ import * as v from './validate';
 import * as people from './repos/people';
 import * as clients from './repos/clients';
 import * as bookings from './repos/bookings';
+import * as finance from './repos/finance';
+import * as deliverables from './repos/deliverables';
+import * as leads from './repos/leads';
+import * as uploads from './repos/uploads';
+import type { GitHubEnv } from './github';
 
-export interface StudioEnv extends AuthEnv {
+export interface StudioEnv extends AuthEnv, GitHubEnv {
   ASSETS: Fetcher;
 }
 
@@ -48,6 +53,52 @@ const routes: Route[] = [
   route('DELETE', '/events/:id', true, async (ctx) => bookings.deleteEvent(ctx.env.DB, pid(ctx))),
   route('PUT', '/events/:id/crew', true, async (ctx) => bookings.setCrew(ctx.env.DB, pid(ctx), await body(ctx))),
 
+  // Money (owners). Client payments and shoot expenses return the updated booking.
+  route('POST', '/bookings/:id/payments', true, async (ctx) =>
+    bookings.getBooking(ctx.env.DB, await finance.addPayment(ctx.env.DB, pid(ctx), await body(ctx)))),
+  route('DELETE', '/payments/:id', true, async (ctx) => bookings.getBooking(ctx.env.DB, await finance.deletePayment(ctx.env.DB, pid(ctx)))),
+  route('POST', '/expenses', true, async (ctx) => {
+    const bookingId = await finance.addExpense(ctx.env.DB, await body(ctx));
+    return bookingId ? bookings.getBooking(ctx.env.DB, bookingId) : { ok: true };
+  }),
+  route('DELETE', '/expenses/:id', true, async (ctx) => {
+    const bookingId = await finance.deleteExpense(ctx.env.DB, pid(ctx));
+    return bookingId ? bookings.getBooking(ctx.env.DB, bookingId) : { ok: true };
+  }),
+  route('GET', '/studio-costs', true, async ({ env }) => finance.listStudioCosts(env.DB)),
+  route('POST', '/studio-costs', true, async (ctx) => finance.saveStudioCost(ctx.env.DB, null, await body(ctx))),
+  route('PUT', '/studio-costs/:id', true, async (ctx) => finance.saveStudioCost(ctx.env.DB, pid(ctx), await body(ctx))),
+  route('POST', '/staff-payments', true, async (ctx) => { await finance.addStaffPayment(ctx.env.DB, await body(ctx)); return finance.payData(ctx.env.DB); }),
+  route('DELETE', '/staff-payments/:id', true, async (ctx) => { await finance.deleteStaffPayment(ctx.env.DB, pid(ctx)); return finance.payData(ctx.env.DB); }),
+  route('GET', '/finance', true, async ({ env, url }) => {
+    const range = { from: url.searchParams.get('from'), to: url.searchParams.get('to') };
+    return finance.financeData(env.DB, v.date(range, 'from', { required: true })!, v.date(range, 'to', { required: true })!);
+  }),
+  route('GET', '/outstanding', true, async ({ env }) => finance.outstanding(env.DB)),
+  // Team pay: owners see everyone, staff only their own.
+  route('GET', '/pay', false, async ({ env, user }) => finance.payData(env.DB, user.access === 'owner' ? undefined : user.personId)),
+
+  // Deliverables: owners manage all; staff see and move along the ones assigned to them.
+  route('GET', '/deliverables', false, async ({ env, user }) =>
+    deliverables.listDeliverables(env.DB, user.access === 'owner' ? undefined : user.personId)),
+  route('POST', '/bookings/:id/deliverables', true, async (ctx) =>
+    bookings.getBooking(ctx.env.DB, await deliverables.addDeliverables(ctx.env.DB, pid(ctx), await body(ctx)))),
+  route('PUT', '/deliverables/:id', false, async (ctx) => deliverables.updateDeliverable(ctx.env.DB, pid(ctx), await body(ctx), ctx.user)),
+  route('DELETE', '/deliverables/:id', true, async (ctx) => bookings.getBooking(ctx.env.DB, await deliverables.deleteDeliverable(ctx.env.DB, pid(ctx)))),
+
+  // Leads (owners): website inquiries and ones added by hand.
+  route('GET', '/leads', true, async ({ env }) => leads.listLeads(env.DB)),
+  route('GET', '/leads/:id', true, async (ctx) => leads.getLead(ctx.env.DB, pid(ctx))),
+  route('POST', '/leads', true, async (ctx) => leads.createLead(ctx.env.DB, await body(ctx))),
+  route('PUT', '/leads/:id', true, async (ctx) => leads.updateLead(ctx.env.DB, pid(ctx), await body(ctx))),
+  route('DELETE', '/leads/:id', true, async (ctx) => { await leads.deleteLead(ctx.env.DB, pid(ctx)); return { ok: true }; }),
+  route('POST', '/leads/:id/booking', true, async (ctx) => leads.convertLead(ctx.env.DB, pid(ctx), await body(ctx))),
+
+  // Photo uploads to the website: everyone on the team.
+  route('GET', '/uploads', false, async ({ env }) => uploads.listUploads(env.DB)),
+  route('POST', '/uploads/blob', false, async (ctx) => uploads.uploadBlob(ctx.env, await body(ctx))),
+  route('POST', '/uploads/commit', false, async (ctx) => uploads.commitUpload(ctx.env.DB, ctx.env, ctx.user, await body(ctx))),
+
   // Calendar: owners see every event, staff only the ones they are crew on.
   route('GET', '/events', false, async ({ env, url, user }) => {
     const range = { from: url.searchParams.get('from'), to: url.searchParams.get('to') };
@@ -83,6 +134,29 @@ const problemPage = (message: string, status: number) => new Response(
 <body><main><h1>Vibeshots Studio</h1><p>${message.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)}</p><a href="/studio/logout">Sign in with another Google account</a></main></body></html>`,
   { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } },
 );
+
+/**
+ * POST /api/lead: the public website forms send a copy of every inquiry here
+ * (navigator.sendBeacon in src/scripts/features/forms.ts). Always answers 204
+ * so a problem here never blocks the visitor, who still reaches WhatsApp.
+ */
+export async function handlePublicLead(request: Request, _url: URL, env: StudioEnv): Promise<Response> {
+  const done = new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+  if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { Allow: 'POST' } });
+  // Forms are small; anything without a size or over 64 KB is dropped unread.
+  const size = Number(request.headers.get('Content-Length'));
+  if (!size || size > 64 * 1024) return done;
+  try {
+    if (!env.DB) return done;
+    await ensureSchema(env.DB);
+    const data = await request.formData();
+    if (String(data.get('website') || '')) return done; // bot trap field was filled
+    await leads.saveWebsiteLead(env.DB, data, request.headers.get('CF-Connecting-IP') || '', env.SESSION_SECRET || '');
+  } catch (err) {
+    console.error('lead', err);
+  }
+  return done;
+}
 
 /** Everything under /studio: sign-in, the API, and the dashboard pages (only for signed-in users). */
 export async function handleStudio(request: Request, url: URL, env: StudioEnv): Promise<Response> {

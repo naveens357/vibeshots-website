@@ -4,15 +4,17 @@ import { api, useApi } from '../lib/api';
 import { todayIso } from '../lib/bs';
 import { clientConfirmation } from '../lib/messages';
 import { npr } from '../lib/money';
-import type { Booking, Client, StudioEvent } from '../lib/types';
+import type { Booking, Client, Me, StudioEvent } from '../lib/types';
 import { BookingFields, KIND_LABEL, STATUS_LABEL, bookingDefaults } from '../ui/BookingFields';
+import { BookingDeliverables } from '../ui/BookingDeliverables';
+import { BookingMoney } from '../ui/BookingMoney';
 import { CrewEditor } from '../ui/CrewEditor';
 import { EventCard } from '../ui/EventCard';
 import { EventForm } from '../ui/EventForm';
 import { ErrorNote, Field, Loading, useForm, useSave } from '../ui/forms';
 import { WhatsAppButton } from '../ui/WhatsAppButton';
 
-export function BookingDetail({ id }: { id: number }) {
+export function BookingDetail({ id, me }: { id: number; me: Me }) {
   const { data: b, error, loading, setData } = useApi<Booking>(`/bookings/${id}`);
   const [editing, setEditing] = useState<'booking' | 'client' | `event-${number}` | `crew-${number}` | 'new-event' | null>(null);
   const del = useSave();
@@ -98,6 +100,10 @@ export function BookingDetail({ id }: { id: number }) {
           </div>
         ))}
       </section>
+
+      <BookingDeliverables b={b} me={me} onChange={setData} />
+
+      <BookingMoney b={b} onChange={setData} />
 
       <ErrorNote error={del.error} />
       <p><button class="link danger" onClick={remove} disabled={del.busy}>Delete booking</button></p>
