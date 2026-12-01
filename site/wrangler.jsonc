@@ -23,5 +23,7 @@
   // Studio data (bookings, clients, crew). Create it in Cloudflare → Storage & Databases → D1.
   "d1_databases": [
     { "binding": "DB", "database_name": "vibeshots-studio", "database_id": "4d393ab9-da1e-4a22-afcc-75717bb6411f" }
-  ]
+  ],
+  // Pull-request builds run "npx wrangler preview", which needs this block (it can stay empty).
+  "previews": {}
 }
