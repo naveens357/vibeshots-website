@@ -85,7 +85,7 @@ export function BookingDetail({ id, me }: { id: number; me: Me }) {
                 onSave={(v) => api<Booking>(`/events/${e.id}`, 'PUT', v).then(done)}
                 onDelete={() => api<Booking>(`/events/${e.id}`, 'DELETE').then(done)} /></div>
             ) : editing === `crew-${e.id}` ? (
-              <div class="card"><CrewEditor event={e} onCancel={() => setEditing(null)}
+              <div class="card"><CrewEditor event={e} kind={b.kind} onCancel={() => setEditing(null)}
                 onSave={(crew) => api<Booking>(`/events/${e.id}/crew`, 'PUT', { crew }).then(done)} /></div>
             ) : (
               <>

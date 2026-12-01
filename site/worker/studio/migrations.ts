@@ -198,4 +198,12 @@ export const migrations: { id: number; name: string; sql: string[] }[] = [
       )`,
     ],
   },
+  {
+    id: 6,
+    name: 'per-event pay by booking type',
+    sql: [
+      // {"wedding": 6000, "prewedding": 4000, "commercial": 5000}; event_rate stays the default.
+      `ALTER TABLE people ADD COLUMN kind_rates TEXT NOT NULL DEFAULT '{}'`,
+    ],
+  },
 ];

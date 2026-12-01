@@ -1,4 +1,5 @@
 // Shapes returned by the studio API (worker/studio).
+import type { KindRates } from './rates';
 import type { Expense, Payment } from './finance';
 export type { Expense, Payment };
 export type Access = 'owner' | 'staff' | 'none';
@@ -10,7 +11,7 @@ export interface Me { personId: number; name: string; email: string; access: 'ow
 
 export interface Person {
   id: number; name: string; phone: string | null; email?: string | null; access?: Access; roles: Role[];
-  pay_type?: 'salary' | 'per_event' | 'both'; monthly_salary?: number | null; event_rate?: number | null; salary_since?: string | null;
+  pay_type?: 'salary' | 'per_event' | 'both'; monthly_salary?: number | null; event_rate?: number | null; kind_rates?: KindRates; salary_since?: string | null;
   active?: boolean; notes?: string | null;
 }
 
