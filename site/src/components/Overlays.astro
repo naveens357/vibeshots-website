@@ -18,6 +18,8 @@ import Button from './Button.astro';
     <form class="form" style="grid-template-columns:1fr" data-checkform data-wa={site.whatsapp}>
       <div class="fld"><label for="m1">Wedding date</label><input id="m1" name="date" placeholder="e.g. 18 Mangsir 2083 or 4 Dec 2026" required></div>
       <div class="fld"><label for="m2">City / venue</label><input id="m2" name="city" placeholder="e.g. Bhaktapur" required></div>
+      <div class="fld"><label for="m3">WhatsApp number <span class="muted">(optional, so we can hold the date)</span></label><input id="m3" name="phone" type="tel" autocomplete="tel" placeholder="98…"></div>
+      <p class="hp"><label>Leave empty <input name="website" tabindex="-1" autocomplete="off"></label></p>
       <Button block type="submit">Check availability</Button>
     </form>
     <div class="result" id="mRes" aria-live="polite"></div>

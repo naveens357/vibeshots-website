@@ -123,4 +123,79 @@ export const migrations: { id: number; name: string; sql: string[] }[] = [
       `ALTER TABLE people ADD COLUMN salary_since TEXT`,
     ],
   },
+  {
+    id: 3,
+    name: 'deliverables: edited photos, films, albums and commercial work per booking',
+    sql: [
+      `CREATE TABLE IF NOT EXISTS deliverables (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL DEFAULT 'photos' CHECK (kind IN ('photos', 'film', 'physical', 'commercial')),
+        title TEXT NOT NULL,
+        due_date TEXT,
+        assignee_id INTEGER REFERENCES people(id) ON DELETE SET NULL,
+        status TEXT NOT NULL DEFAULT 'not_started' CHECK (status IN ('not_started', 'editing', 'client_review', 'delivered')),
+        delivered_on TEXT,
+        link TEXT,
+        notes TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+      `CREATE INDEX IF NOT EXISTS deliverables_booking ON deliverables(booking_id)`,
+      `CREATE INDEX IF NOT EXISTS deliverables_assignee ON deliverables(assignee_id)`,
+      `CREATE INDEX IF NOT EXISTS deliverables_due ON deliverables(due_date)`,
+    ],
+  },
+  {
+    id: 4,
+    name: 'leads: website inquiries and date checks, New → Quoted → Booked / Lost',
+    sql: [
+      `CREATE TABLE IF NOT EXISTS leads (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        form TEXT NOT NULL DEFAULT 'manual' CHECK (form IN ('wedding', 'commercial', 'check', 'manual')),
+        name TEXT,
+        phone TEXT,
+        email TEXT,
+        reply_via TEXT,
+        heard_from TEXT,
+        package TEXT,
+        budget TEXT,
+        venue TEXT,
+        message TEXT,
+        -- [{ "name": "Wedding", "text": "12 Mangsir 2083", "date": "2026-11-28" | null }]
+        events TEXT NOT NULL DEFAULT '[]',
+        -- first requested date (AD), for sorting and the availability check
+        event_date TEXT,
+        -- every answer from the website form, as sent
+        details TEXT NOT NULL DEFAULT '{}',
+        status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'quoted', 'booked', 'lost')),
+        quote INTEGER,
+        follow_up TEXT,
+        lost_reason TEXT,
+        notes TEXT,
+        booking_id INTEGER REFERENCES bookings(id) ON DELETE SET NULL,
+        ip_hash TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+      `CREATE INDEX IF NOT EXISTS leads_status ON leads(status)`,
+      `CREATE INDEX IF NOT EXISTS leads_created ON leads(created_at)`,
+      `CREATE INDEX IF NOT EXISTS leads_ip ON leads(ip_hash, created_at)`,
+    ],
+  },
+  {
+    id: 5,
+    name: 'photo uploads to the website (one row per GitHub commit)',
+    sql: [
+      `CREATE TABLE IF NOT EXISTS uploads (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        person_id INTEGER REFERENCES people(id) ON DELETE SET NULL,
+        collection TEXT NOT NULL,
+        slug TEXT NOT NULL,
+        title TEXT,
+        photo_count INTEGER NOT NULL,
+        commit_sha TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+    ],
+  },
 ];

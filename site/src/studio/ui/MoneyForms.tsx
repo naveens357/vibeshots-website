@@ -2,11 +2,10 @@
 import { todayIso } from '../lib/bs';
 import { CATEGORY_LABEL, METHOD_LABEL, STAFF_PAY_LABEL } from '../lib/types';
 import { BsDateInput } from './BsDateInput';
-import { ErrorNote, Field, useForm, useSave } from './forms';
+import { ErrorNote, Field, Options, useForm, useSave } from './forms';
 
 interface FormProps<T> { onSave: (values: T) => Promise<unknown>; onCancel: () => void; title: string }
 
-const Options = ({ labels }: { labels: Record<string, string> }) => <>{Object.entries(labels).map(([k, l]) => <option value={k}>{l}</option>)}</>;
 const Buttons = ({ busy, onCancel }: { busy: boolean; onCancel: () => void }) => (
   <div class="row"><button class="btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button><button type="button" class="btn ghost" onClick={onCancel}>Cancel</button></div>
 );

@@ -45,5 +45,8 @@ export function useSave() {
   return { busy, error, run };
 }
 
+/** <option>s from a value -> label map. */
+export const Options = ({ labels }: { labels: Record<string, string> }) => <>{Object.entries(labels).map(([k, l]) => <option value={k}>{l}</option>)}</>;
+
 export const ErrorNote = ({ error }: { error: string | null }) => (error ? <p class="err" role="alert">{error}</p> : null);
 export const Loading = () => <p class="muted">Loading…</p>;

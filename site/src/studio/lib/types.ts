@@ -38,7 +38,32 @@ export interface BookingSummary {
 }
 
 export interface Booking extends Omit<BookingSummary, 'client_name' | 'client_phone' | 'first_date' | 'last_date' | 'event_count' | 'paid'> {
-  client: Client; events: StudioEvent[]; payments: Payment[]; expenses: Expense[];
+  client: Client; events: StudioEvent[]; payments: Payment[]; expenses: Expense[]; deliverables: Deliverable[];
+}
+
+export type DeliverableKind = 'photos' | 'film' | 'physical' | 'commercial';
+export type DeliverableStatus = 'not_started' | 'editing' | 'client_review' | 'delivered';
+export const DELIVERABLE_KIND_LABEL: Record<DeliverableKind, string> = { photos: 'Photos', film: 'Film', physical: 'Album & prints', commercial: 'Commercial' };
+export const DELIVERABLE_STATUS_LABEL: Record<DeliverableStatus, string> = { not_started: 'Not started', editing: 'Editing', client_review: 'Client review', delivered: 'Delivered' };
+
+export interface Deliverable {
+  id: number; booking_id: number; kind: DeliverableKind; title: string; due_date: string | null; assignee_id: number | null;
+  status: DeliverableStatus; delivered_on: string | null; link: string | null; notes: string | null;
+  assignee_name: string | null; assignee_phone: string | null;
+  booking_title: string; booking_kind: BookingKind; booking_status: BookingStatus; client_name: string; client_phone: string | null;
+}
+
+export type LeadStatus = 'new' | 'quoted' | 'booked' | 'lost';
+export type LeadForm = 'wedding' | 'commercial' | 'check' | 'manual';
+export const LEAD_STATUS_LABEL: Record<LeadStatus, string> = { new: 'New', quoted: 'Quoted', booked: 'Booked', lost: 'Lost' };
+export const LEAD_FORM_LABEL: Record<LeadForm, string> = { wedding: 'Wedding inquiry', commercial: 'Commercial brief', check: 'Date check', manual: 'Added by hand' };
+export interface LeadEvent { name: string; text: string | null; date: string | null }
+
+export interface Lead {
+  id: number; form: LeadForm; name: string | null; phone: string | null; email: string | null; reply_via: string | null;
+  heard_from: string | null; package: string | null; budget: string | null; venue: string | null; message: string | null;
+  events: LeadEvent[]; event_date: string | null; details: Record<string, string>; status: LeadStatus; quote: number | null;
+  follow_up: string | null; lost_reason: string | null; notes: string | null; booking_id: number | null; created_at: string; updated_at: string;
 }
 
 export const METHOD_LABEL: Record<string, string> = { cash: 'Cash', esewa: 'eSewa', khalti: 'Khalti', fonepay: 'Fonepay QR', bank: 'Bank transfer', cheque: 'Cheque', other: 'Other' };

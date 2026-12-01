@@ -59,6 +59,31 @@ export function paymentReminder(b: { title: string; package?: string | null; cli
   ].join('\n\n');
 }
 
+/** "Your photos are ready" to the client, with the delivery link when there is one. */
+export function deliveryReady(d: { title: string; link: string | null }, b: { title: string; client_name: string }) {
+  return [
+    `Namaste ${b.client_name} 🙏`,
+    `Good news from Vibeshots Nepal! Ready for you: ${d.title} · ${b.title}`,
+    d.link ? `View and download here:\n${d.link}` : '',
+    'We hope you love them! If you have a minute, a Google review means the world to our small team.',
+    'Thank you!\n— Team Vibeshots',
+  ].filter(Boolean).join('\n\n');
+}
+
+/** First reply to a new lead: thanks, the dates they asked about, and an offer to talk. */
+export function leadReply(l: { name: string | null; events: { name: string; text: string | null }[] }, free: boolean | null) {
+  const dates = l.events.filter((e) => e.text).map((e) => `• ${e.name}: ${e.text}`).join('\n');
+  return [
+    `Namaste${l.name ? ` ${l.name.split(/\s|&/)[0]}` : ''} 🙏`,
+    'Thank you for reaching out to Vibeshots Nepal!',
+    dates ? `You asked about:\n${dates}` : '',
+    free === true ? 'Good news: we are free on your date. Shall we hold it for you?'
+      : free === false ? 'We already have a shoot on that date, but let us check how we can still cover you.' : '',
+    'Could we have a quick call to understand your plans? We can then share the right package and price.',
+    '— Team Vibeshots',
+  ].filter(Boolean).join('\n\n');
+}
+
 /** Booking confirmation to the client, listing every event. */
 export function clientConfirmation(b: { title: string; client: { name: string }; events: StudioEvent[]; package?: string | null }) {
   const events = [...b.events].sort((x, y) => x.date.localeCompare(y.date));

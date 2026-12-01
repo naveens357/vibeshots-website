@@ -4,7 +4,7 @@
  * posts there. Without one, it opens WhatsApp with the details filled in.
  */
 import { $, $$, press } from '../dom';
-import { waUrl } from '../../lib/whatsapp';
+import { sendLead, waUrl } from '../../lib/whatsapp';
 
 /* BS / AD date fields */
 $$('.bsad').forEach((g) => g.addEventListener('click', (e) => {
@@ -56,6 +56,7 @@ $$<HTMLFormElement>('form[data-form]').forEach((f) => f.addEventListener('submit
   if ((f.elements.namedItem('website') as HTMLInputElement | null)?.value) return; // bot trap
   f.querySelector('[type=submit]')?.classList.add('loading');
   const data = new FormData(f);
+  sendLead(f.getAttribute('name') || '', data); // not f.name: the form has an input called "name"
   const thanks = f.dataset.thanks || '/thank-you/';
   if (f.dataset.endpoint) {
     try {

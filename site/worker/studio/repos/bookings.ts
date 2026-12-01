@@ -6,6 +6,7 @@ import * as v from '../validate';
 import { ROLES, type Role } from './people';
 import { createClient, getClient } from './clients';
 import { expensesFor, paymentsFor } from './finance';
+import { deliverablesFor } from './deliverables';
 
 export const KINDS = ['wedding', 'prewedding', 'commercial', 'other'] as const;
 export const STATUSES = ['tentative', 'confirmed', 'completed', 'cancelled'] as const;
@@ -29,7 +30,7 @@ export const listBookings = (db: D1Database) => all<BookingRow & { client_name: 
    FROM bookings b JOIN clients c ON c.id = b.client_id LEFT JOIN events e ON e.booking_id = b.id
    GROUP BY b.id ORDER BY first_date IS NULL, first_date DESC, b.id DESC`);
 
-/** A booking with its client, events (each with crew), payments and expenses. Owners only. */
+/** A booking with its client, events (each with crew), payments, expenses and deliverables. Owners only. */
 export async function getBooking(db: D1Database, id: number) {
   const booking = await mustFind<BookingRow>(db, 'SELECT * FROM bookings WHERE id = ?', id);
   const events = await all<EventRow>(db, 'SELECT * FROM events WHERE booking_id = ? ORDER BY date, call_time', id);
@@ -40,6 +41,7 @@ export async function getBooking(db: D1Database, id: number) {
     events: events.map((e) => ({ ...e, crew: crew.filter((c) => c.event_id === e.id) })),
     payments: await paymentsFor(db, id),
     expenses: await expensesFor(db, id),
+    deliverables: await deliverablesFor(db, id),
   };
 }
 
@@ -83,6 +85,8 @@ export async function deleteBooking(db: D1Database, id: number) {
   await db.batch([
     db.prepare('DELETE FROM event_crew WHERE event_id IN (SELECT id FROM events WHERE booking_id = ?)').bind(id),
     db.prepare('DELETE FROM events WHERE booking_id = ?').bind(id),
+    db.prepare('DELETE FROM deliverables WHERE booking_id = ?').bind(id),
+    db.prepare("UPDATE leads SET booking_id = NULL, status = 'lost', lost_reason = COALESCE(lost_reason, 'Booking deleted') WHERE booking_id = ?").bind(id),
     db.prepare('DELETE FROM bookings WHERE id = ?').bind(id),
   ]);
 }
