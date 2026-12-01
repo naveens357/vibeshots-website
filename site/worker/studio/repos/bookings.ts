@@ -7,8 +7,9 @@ import { ROLES, type Role } from './people';
 import { createClient, getClient } from './clients';
 import { expensesFor, paymentsFor } from './finance';
 import { deliverablesFor } from './deliverables';
+import { BOOKING_KINDS, rateFor } from '../../../src/studio/lib/rates';
 
-export const KINDS = ['wedding', 'prewedding', 'commercial', 'other'] as const;
+export const KINDS = BOOKING_KINDS;
 export const STATUSES = ['tentative', 'confirmed', 'completed', 'cancelled'] as const;
 
 type BookingRow = {
@@ -133,9 +134,10 @@ export async function deleteEvent(db: D1Database, id: number) {
   return getBooking(db, bookingId);
 }
 
-/** Replaces an event's crew. A missing fee falls back to the person's per-event rate. */
+/** Replaces an event's crew. A missing fee falls back to the person's rate for this booking type (src/studio/lib/rates.ts). */
 export async function setCrew(db: D1Database, eventId: number, body: Record<string, unknown>) {
   const bookingId = await bookingOfEvent(db, eventId);
+  const { kind } = await mustFind<{ kind: string }>(db, 'SELECT kind FROM bookings WHERE id = ?', bookingId);
   if (!Array.isArray(body.crew)) throw new HttpError(400, 'crew: must be a list');
   const crew = body.crew.map((c: Record<string, unknown>) => ({
     person_id: v.int(c, 'person_id', { required: true, min: 1 })!,
@@ -144,9 +146,10 @@ export async function setCrew(db: D1Database, eventId: number, body: Record<stri
   }));
   const stmts = [db.prepare('DELETE FROM event_crew WHERE event_id = ?').bind(eventId)];
   for (const c of crew) {
-    const person = await first<{ pay_type: string; event_rate: number | null; active: number }>(db, 'SELECT pay_type, event_rate, active FROM people WHERE id = ?', c.person_id);
+    const person = await first<{ pay_type: string; event_rate: number | null; kind_rates: string; active: number }>(db,
+      'SELECT pay_type, event_rate, kind_rates, active FROM people WHERE id = ?', c.person_id);
     if (!person || !person.active) throw new HttpError(400, 'crew: unknown or inactive person');
-    const fee = c.fee ?? (person.pay_type === 'salary' ? null : person.event_rate);
+    const fee = c.fee ?? rateFor({ ...person, kind_rates: JSON.parse(person.kind_rates || '{}') }, kind);
     stmts.push(db.prepare('INSERT OR REPLACE INTO event_crew (event_id, person_id, role, fee) VALUES (?, ?, ?, ?)').bind(eventId, c.person_id, c.role, fee));
   }
   await db.batch(stmts);

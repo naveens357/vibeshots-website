@@ -200,3 +200,7 @@ tr.foot td { background: #F7F2EA; font-weight: 600; }
   .cal-d.has::after { content: '•'; color: var(--red); font-size: 20px; line-height: 1; }
   .tbl { display: block; overflow-x: auto; }
 }
+
+/* per-type rates on the People form */
+.rates { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.rates label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
